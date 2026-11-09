@@ -1,0 +1,58 @@
+# Default hyperparameters / simulated ranges, mirroring Sections 3, 4, 5, 6
+# of the manuscript. Override any field on the command line's --config path
+# by copying this file and editing it; every key matches a dataclass field
+# in src/dtppofl/config.py.
+
+network:
+  uplink_mbps_range: [20.0, 500.0]
+  one_way_latency_ms_range: [1.0, 20.0]
+  packet_loss_prob_range: [0.0001, 0.02]
+  edge_compute_gflops_range: [50.0, 400.0]
+  edge_congestion_range: [0.0, 0.8]
+  device_energy_nj_per_byte_range: [0.5, 5.0]
+
+ckks:
+  poly_modulus_degree: 8192
+  coeff_mod_bit_sizes: [40, 21, 21, 40]
+
+forecaster:
+  lookback: 48
+  horizon: 1
+  hidden_size: 24
+  num_layers: 1
+  learning_rate: 0.001
+  max_train_windows_per_client_per_round: 600
+
+digital_twin:
+  db_path: results/digital_twin.sqlite
+  trust_init: 0.5
+
+trust:
+  ema_alpha_prior: 0.8
+  ema_alpha_new: 0.2
+  exclusion_threshold: 0.3
+
+reward:
+  w_accuracy: 1.0
+  w_latency: 0.15
+  w_energy: 0.10
+  w_comm: 0.10
+  w_he_overhead: 0.05
+  w_trust: 0.20
+
+orchestrator:
+  participation_fraction: 0.35
+  surrogate_rounds_per_episode: 12
+  surrogate_unreliable_fraction: 0.10
+  total_timesteps: 20000
+  eval_every_timesteps: 1000
+
+fl:
+  n_rounds: 12
+  main_comparison_seeds: [0, 1, 2]
+  ablation_scalability_robustness_seeds: [0, 1]
+  scalability_client_counts: [30, 75, 151]
+  robustness_unreliable_fractions: [0.0, 0.10, 0.20, 0.30]
+  coverage_threshold: 0.90
+
+results_csv: results/all_runs.csv

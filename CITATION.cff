@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite both the software and the paper below."
+title: "dt-ppo-p2pfl-ckks: Digital Twin-Assisted AI-Native 6G Edge Intelligence for Privacy-Preserving Federated Learning in Smart Grids"
+authors:
+  - family-names: Ali
+    given-names: Jahan
+  - family-names: Quazi
+    given-names: Yusuf
+  - family-names: Sarkar
+    given-names: Nurul I.
+  - family-names: Mridha
+    given-names: Nazmul
+date-released: 2026-11-09
+license: MIT
+preferred-citation:
+  type: article
+  title: "Digital Twin-Assisted AI-Native 6G Edge Intelligence for Privacy-Preserving Federated Learning in Smart Grids"
+  authors:
+    - family-names: Ali
+      given-names: Jahan
+    - family-names: Quazi
+      given-names: Yusuf
+    - family-names: Sarkar
+      given-names: Nurul I.
+    - family-names: Mridha
+      given-names: Nazmul
+  journal: Electronics
+  publisher:
+    name: MDPI
+  year: 2026

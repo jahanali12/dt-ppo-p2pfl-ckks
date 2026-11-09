@@ -1,0 +1,21 @@
+# Tiny-scale config for smoke tests / CI: a handful of rounds, seeds, and
+# PPO/DQN timesteps so the full pipeline runs in seconds, not hours. Not used
+# to produce any number reported in the paper.
+
+forecaster:
+  max_train_windows_per_client_per_round: 100
+
+orchestrator:
+  total_timesteps: 500
+  eval_every_timesteps: 250
+  surrogate_rounds_per_episode: 3
+
+fl:
+  n_rounds: 2
+  main_comparison_seeds: [0]
+  ablation_scalability_robustness_seeds: [0]
+  scalability_client_counts: [5, 8]
+  robustness_unreliable_fractions: [0.0, 0.2]
+  coverage_threshold: 0.5
+
+results_csv: results/smoke_test_runs.csv
