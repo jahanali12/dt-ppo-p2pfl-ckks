@@ -13,6 +13,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import csv as _csv
+def _already_done(csv_path):
+    done = set()
+    if Path(csv_path).is_file():
+        with open(csv_path, newline="") as f:
+            for row in _csv.DictReader(f):
+                done.add(row["experiment_id"])
+    return done
+
 import numpy as np
 
 from common import build_clients
@@ -47,6 +56,8 @@ def main():
     args = ap.parse_args()
 
     cfg = load_config(args.config)
+    _done = _already_done(cfg.results_csv)
+    print(f'[resume] {len(_done)} runs already in {cfg.results_csv}')
     all_clients = build_clients(args.data_dir, cfg)
     all_ids = list(all_clients.keys())
 
@@ -61,6 +72,8 @@ def main():
             bcfg = BASELINES[config_name]
             for seed in cfg.fl.ablation_scalability_robustness_seeds:
                 exp_id = f"scalability_{config_name}_n{n_use}_seed{seed}"
+                if exp_id in _done:
+                    continue
                 print(f"[run] {exp_id}")
                 exp = FLExperiment(
                     exp_id, subset, bcfg, cfg, seed=seed,

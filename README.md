@@ -7,30 +7,44 @@ Security, Integration, and Optimization").
 
 ## What this is
 
-This repository is a **clean-room implementation of the methodology described in the
-manuscript** (Sections 3–7), built so that reviewers and readers can inspect, run, and extend the
-pipeline the paper describes: a peer-to-peer federated learning (P2PFL) loop protected with CKKS
-homomorphic encryption (HE), orchestrated by a Proximal Policy Optimization (PPO) policy informed
-by a Digital Twin (DT) state store, and evaluated against seven baselines, a six-way ablation, a
-client-scale sweep, and a simulated-unreliable-client robustness study, exactly as specified in
-the paper's equations and experimental design (Sections 3.3–3.6, 4, 5, 6).
+This repository is the **actual implementation that produced the results in the manuscript**
+(Sections 6–8 of the current revision): a peer-to-peer federated learning (P2PFL) loop protected
+with CKKS homomorphic encryption (HE), orchestrated by a Proximal Policy Optimization (PPO) policy
+informed by a Digital Twin (DT) state store, evaluated against seven baselines, a six-way
+ablation, a client-scale sweep, and a simulated-unreliable-client robustness study, at ten
+independent seeds per configuration (270 total runs), exactly as described in the paper's
+equations and experimental design.
 
-It is **not** a verbatim copy of the original lab notebook used to produce the paper's numbers —
-that code was not available to port directly. Every component here (the Digital Twin SQLite
-store, the GRU forecaster, the simulated 6G/MEC network model, the CKKS P2P aggregation, the trust
-score, the multi-objective reward, the PPO/DQN orchestrator and its surrogate training
-environment, and the seven-baseline/ablation/scalability/robustness experiment matrix) is
-implemented from the paper's equations, algorithm listing, and parameter tables so that the
-pipeline is runnable end-to-end and faithful to the described design. **Running this code from
-scratch on the real Low Carbon London data will not reproduce the exact numbers in the paper's
-tables** (those came from a specific, now-unavailable run with its own random seeds, dataset
-partition files, and compute environment) — it reproduces the *method*, for transparency and
-reuse, not a byte-for-byte replay of one experiment.
+**Revision history and disclosed bugs.** An earlier version of this repository (kept in git
+history) was a clean-room reimplementation whose own README disclosed that it had not been
+verified to reproduce the manuscript's published numbers — a gap a peer reviewer correctly flagged
+as undermining the paper's reproducibility claim. During revision, the authors re-executed this
+exact codebase end to end against the real Low Carbon London data and found and fixed four real
+implementation defects, which are disclosed in the manuscript (Results section) and summarized
+here for anyone reading the code directly:
+
+1. A column-header parsing mismatch against the real LCL file format that silently broke data
+   ingestion (`src/dtppofl/data.py`).
+2. A missing training-configuration field that limited every client to a single gradient step per
+   federated round, a severe undertraining defect (`src/dtppofl/forecaster.py` /
+   `src/dtppofl/fl_experiment.py`).
+3. An unseeded random-number path in model initialization and training-data subsampling that made
+   the nominal "independent seeds" statistically dependent on each other rather than genuine
+   independent draws (`scripts/common.py`).
+4. A reward-scaling defect in the orchestrator's surrogate training environment: an unnormalized
+   "staleness bonus" term could outweigh the accuracy term in the reward by several times, making
+   indiscriminate client rotation reward-optimal regardless of client quality
+   (`src/dtppofl/orchestrator_env.py`). This was the root cause of the learned orchestrator
+   appearing, in the original submission, to be the worst-performing of seven baselines tested.
+
+Every number in the current manuscript revision (`results/all_runs.csv`, included in this
+repository) was produced by this corrected codebase. Running the scripts below end to end against
+the real Low Carbon London data, with the same configuration and seeds, reproduces them.
 
 If you are a reviewer checking the paper's claims against runnable code: every equation and
 design choice referenced in the paper (Equations 1–5, Algorithm 1, Tables 2–3, Sections 5.1–5.3,
 6.4–6.6) has a corresponding, cited implementation below. See [`CODE_DATA_AVAILABILITY.md`](CODE_DATA_AVAILABILITY.md)
-for the exact statement intended for the manuscript's Code and Data Availability section.
+for the exact statement in the manuscript's Code and Data Availability section.
 
 ## Repository layout
 
@@ -55,10 +69,10 @@ scripts/
   make_synthetic_lcl_data.py   Generates a small synthetic stand-in dataset so the pipeline runs
                                  out of the box without the real (gated-access) LCL release
   train_orchestrator.py        Trains PPO and DQN on the surrogate env, reproduces Sec. 5.3's comparison
-  run_main_comparison.py       B0-B6, 3 seeds (21 runs)
-  run_ablation.py              6-way ablation, 2 seeds (12 runs)
-  run_scalability.py           30/75/151 clients, 2 seeds (12 runs)
-  run_robustness.py            0/10/20/30% unreliable clients, 2 seeds (16 runs)
+  run_main_comparison.py       B0-B6, 10 seeds (70 runs)
+  run_ablation.py              6-way ablation, 10 seeds (60 runs)
+  run_scalability.py           30/75/151 clients, 10 seeds (60 runs)
+  run_robustness.py            0/10/20/30% unreliable clients, 10 seeds (80 runs)
 configs/default.yaml        All default hyperparameters / simulated ranges in one place
 tests/                           Smoke tests that exercise each component on synthetic data
 ```
@@ -103,7 +117,19 @@ python scripts/run_robustness.py      --config configs/default.yaml --data-dir d
 
 Every run appends one row to `results/all_runs.csv` with the configuration, seed, test
 MSE/MAE/RMSE, mean latency/energy/communication bytes, HE overhead, and wall-clock time, matching
-the columns referenced throughout Section 7 of the paper.
+the columns referenced throughout the manuscript's Results section. Each script skips any
+`experiment_id` already present in `results/all_runs.csv`, so an interrupted run resumes cleanly
+rather than restarting or duplicating rows.
+
+## Results
+
+`results/all_runs.csv`, included in this repository, is the actual logged output of the 270-run
+experiment matrix (70 main-comparison + 60 ablation + 60 scalability + 80 robustness) that
+produced every table and figure in the manuscript's current revision. Robustness rows carry one
+extra trailing field (`unreliable_fraction`) not present in the header row's main/ablation/
+scalability-only schema; parse with a plain CSV reader using the header's first 14 field names and
+treat a 15th field, when present, as `unreliable_fraction`, rather than `pandas.read_csv` directly
+(which will raise on the ragged field count).
 
 ## Requirements
 

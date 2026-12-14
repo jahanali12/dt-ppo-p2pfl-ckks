@@ -9,6 +9,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+import csv as _csv
+def _already_done(csv_path):
+    done = set()
+    if Path(csv_path).is_file():
+        with open(csv_path, newline="") as f:
+            for row in _csv.DictReader(f):
+                done.add(row["experiment_id"])
+    return done
+
 from common import build_clients
 from dtppofl.baselines import ablation_configs
 from dtppofl.config import load_config
@@ -29,6 +38,8 @@ def main():
     args = ap.parse_args()
 
     cfg = load_config(args.config)
+    _done = _already_done(cfg.results_csv)
+    print(f'[resume] {len(_done)} runs already in {cfg.results_csv}')
     clients = build_clients(args.data_dir, cfg)
 
     ppo_model = PPO.load(args.ppo_policy) if (PPO is not None and Path(args.ppo_policy).exists()) else None
@@ -36,6 +47,8 @@ def main():
     for name, bcfg in ablation_configs().items():
         for seed in cfg.fl.ablation_scalability_robustness_seeds:
             exp_id = f"ablation_{name}_seed{seed}"
+            if exp_id in _done:
+                continue
             print(f"[run] {exp_id}")
             exp = FLExperiment(
                 exp_id, clients, bcfg, cfg, seed=seed,

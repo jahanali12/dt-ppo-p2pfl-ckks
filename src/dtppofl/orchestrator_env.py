@@ -123,7 +123,18 @@ class SurrogateOrchestratorEnv(gym.Env):
             he_overhead_ms=he_overhead,
             mean_trust=mean_trust,
         )
-        reward = compute_reward(q, self.cfg.reward) + 0.2 * staleness_bonus
+        # `staleness_bonus` is a raw round-count average (0..rounds_per_episode-1,
+        # i.e. up to ~11 with the default 12-round episode). Adding 0.2x that
+        # directly let it swing the reward by up to ~2.2 -- several times
+        # larger than the accuracy term's effective range (~0.5-1.0) -- which
+        # made "rotate through every client evenly" reward-optimal regardless
+        # of client quality (verified empirically: a hand-crafted quality-
+        # aware oracle scored *below* plain random selection under the
+        # unnormalized version). Normalizing staleness_bonus to [0, 1] by the
+        # episode length restores it to a genuine tie-breaking bonus instead
+        # of the dominant reward term.
+        norm_staleness = staleness_bonus / max(1, self.rounds_per_episode - 1)
+        reward = compute_reward(q, self.cfg.reward) + 0.2 * norm_staleness
 
         self._staleness += 1
         self._staleness[selected] = 0

@@ -22,6 +22,7 @@ forecaster:
   num_layers: 1
   learning_rate: 0.001
   max_train_windows_per_client_per_round: 600
+  local_epochs: 5
 
 digital_twin:
   db_path: results/digital_twin.sqlite
@@ -44,13 +45,13 @@ orchestrator:
   participation_fraction: 0.35
   surrogate_rounds_per_episode: 12
   surrogate_unreliable_fraction: 0.10
-  total_timesteps: 20000
+  total_timesteps: 60000
   eval_every_timesteps: 1000
 
 fl:
   n_rounds: 12
-  main_comparison_seeds: [0, 1, 2]
-  ablation_scalability_robustness_seeds: [0, 1]
+  main_comparison_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  ablation_scalability_robustness_seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   scalability_client_counts: [30, 75, 151]
   robustness_unreliable_fractions: [0.0, 0.10, 0.20, 0.30]
   coverage_threshold: 0.90

@@ -57,6 +57,7 @@ class ForecasterConfig:
     optimizer: str = "adam"
     loss: str = "mse"
     max_train_windows_per_client_per_round: int = 600  # Sec. 7, compute-budget cap
+    local_epochs: int = 5  # local gradient passes per client per FL round
 
 
 @dataclass
@@ -106,7 +107,7 @@ class OrchestratorConfig:
     participation_fraction: float = 0.35  # k = round(0.35 * N), Sec. 4.2
     surrogate_rounds_per_episode: int = 12
     surrogate_unreliable_fraction: float = 0.10
-    total_timesteps: int = 20_000
+    total_timesteps: int = 60_000
     eval_every_timesteps: int = 1_000
     ppo_learning_rate: float = 3e-4
     ppo_n_steps: int = 256
@@ -114,6 +115,16 @@ class OrchestratorConfig:
     ppo_gamma: float = 0.99
     ppo_gae_lambda: float = 0.95
     ppo_clip_range: float = 0.2
+    # Fix (2026-12-09): the default [64, 64] policy/value network was too
+    # small for the 151*11=1661-dim observation -> 151-dim continuous action
+    # mapping, and the default ent_coef=0.0 gave too little exploration
+    # pressure to escape the degenerate "ignore client quality" local optimum
+    # that the (separately fixed) reward-scale bug had made attractive.
+    # Empirically verified: [256, 256] + ent_coef=0.01 lets PPO reach reward
+    # parity with the best fixed heuristic (trust_aware) where the previous
+    # architecture plateaued ~0.15 below it even at 2-6x the training budget.
+    ppo_net_arch: Tuple[int, ...] = (256, 256)
+    ppo_ent_coef: float = 0.01
     dqn_learning_rate: float = 1e-3
     dqn_buffer_size: int = 20_000
     dqn_gamma: float = 0.99

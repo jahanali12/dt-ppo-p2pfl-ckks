@@ -60,6 +60,11 @@ def _normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
         key = c.strip().lower().replace(" ", "")
         if key in _COLUMN_ALIASES:
             rename[c] = _COLUMN_ALIASES[key]
+        elif key.startswith("kwh/hh") or key.startswith("kwh_hh"):
+            # Real LCL partition files ship the header as
+            # "KWH/hh (per half hour) " (with the parenthetical suffix and a
+            # trailing space); match it by prefix rather than exact string.
+            rename[c] = "consumption_kwh"
     return df.rename(columns=rename)
 
 

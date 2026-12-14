@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 import numpy as np
+import torch
 
 from . import aggregation, baselines, encryption, network_sim, trust as trust_mod
 from .baselines import Aggregation, BaselineConfig, Selection
@@ -77,6 +78,11 @@ class FLExperiment:
         self.config = config
         self.exp_cfg = exp_cfg
         self.rng = np.random.default_rng(seed)
+        # `seed` must also control torch's model init and any training-time
+        # subsampling, or two "different seeds" are not actually independent
+        # draws -- confirmed empirically: without this, repeated runs with
+        # distinct `seed` values could converge to bit-identical results.
+        torch.manual_seed(seed)
         self.orchestrator_model = orchestrator_model
         self.orchestrator_discrete = orchestrator_discrete
 
@@ -225,7 +231,7 @@ class FLExperiment:
             set_flat_params(model, global_flat)
             Xs = np.concatenate([self.clients[c].train_X for c in selected if len(self.clients[c].train_X)])
             ys = np.concatenate([self.clients[c].train_y for c in selected if len(self.clients[c].train_y)])
-            loss = train_one_client(model, Xs, ys, self.exp_cfg.forecaster)
+            loss = train_one_client(model, Xs, ys, self.exp_cfg.forecaster, epochs=self.exp_cfg.forecaster.local_epochs, rng=self.rng)
             new_flat = get_flat_params(model)
             for c in selected:
                 local_losses[c] = loss
@@ -235,7 +241,7 @@ class FLExperiment:
             for cid in selected:
                 cd = self.clients[cid]
                 model = self._local_models[cid]
-                loss = train_one_client(model, cd.train_X, cd.train_y, self.exp_cfg.forecaster)
+                loss = train_one_client(model, cd.train_X, cd.train_y, self.exp_cfg.forecaster, epochs=self.exp_cfg.forecaster.local_epochs, rng=self.rng)
                 local_losses[cid] = loss
                 round_mses.append(evaluate(model, cd.val_X, cd.val_y)["mse"])
             agg_outcome = aggregation.AggregationOutcome(
@@ -248,7 +254,7 @@ class FLExperiment:
                 cd = self.clients[cid]
                 model = GRUForecaster(self.exp_cfg.forecaster)
                 set_flat_params(model, global_flat)
-                loss = train_one_client(model, cd.train_X, cd.train_y, self.exp_cfg.forecaster)
+                loss = train_one_client(model, cd.train_X, cd.train_y, self.exp_cfg.forecaster, epochs=self.exp_cfg.forecaster.local_epochs, rng=self.rng)
                 local_losses[cid] = loss
                 local_params[cid] = get_flat_params(model)
 

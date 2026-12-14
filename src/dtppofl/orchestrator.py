@@ -32,6 +32,8 @@ def train_ppo(cfg: ExperimentConfig, n_clients: int, mu, sigma, js_div, seed: in
         gamma=cfg.orchestrator.ppo_gamma,
         gae_lambda=cfg.orchestrator.ppo_gae_lambda,
         clip_range=cfg.orchestrator.ppo_clip_range,
+        ent_coef=cfg.orchestrator.ppo_ent_coef,
+        policy_kwargs=dict(net_arch=list(cfg.orchestrator.ppo_net_arch)),
         verbose=0,
         seed=seed,
     )

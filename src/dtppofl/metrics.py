@@ -34,14 +34,30 @@ class RunRecord:
     extra: Dict[str, Any] = field(default_factory=dict)
 
 
+# Fixed, superset column order so every row written by any batch (main,
+# ablation, scalability, robustness) has the same field count. Robustness
+# runs are the only ones that populate "unreliable_fraction" via
+# RunRecord.extra; every other batch leaves it blank. This avoids the ragged
+# CSV (14 fields for most rows, 15 for robustness rows) that an earlier
+# version of this function produced, which broke a plain `pandas.read_csv`
+# on the combined file.
+_FIELDNAMES = [
+    "experiment_id", "batch", "config_name", "seed", "n_clients", "n_rounds",
+    "test_mse", "test_mae", "test_rmse", "mean_latency_ms",
+    "mean_energy_joules", "mean_comm_bytes", "he_overhead_ms", "wall_clock_s",
+    "unreliable_fraction",
+]
+
+
 def append_run(record: RunRecord, csv_path: str) -> None:
     os.makedirs(os.path.dirname(csv_path) or ".", exist_ok=True)
     row = asdict(record)
     extra = row.pop("extra")
     row.update(extra)
+    row.setdefault("unreliable_fraction", "")
     file_exists = os.path.isfile(csv_path)
     with open(csv_path, "a", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(row.keys()))
+        writer = csv.DictWriter(f, fieldnames=_FIELDNAMES)
         if not file_exists:
             writer.writeheader()
         writer.writerow(row)

@@ -85,14 +85,21 @@ def train_one_client(
     epochs: int = 1,
     device: str = "cpu",
     max_windows: int | None = None,
+    rng: np.random.Generator | None = None,
 ) -> float:
     """One local-training pass (Algorithm 1, LocalTrain). Returns mean
     training MSE loss for this client this round -- the L_{i,r} fed into the
-    trust mechanism (Eq. 5)."""
+    trust mechanism (Eq. 5).
+
+    `rng` should be the experiment's own seeded generator; falling back to
+    the unseeded global `np.random` here would make the window subsample
+    (and therefore the whole run) independent of the experiment's `seed`.
+    """
     if max_windows is None:
         max_windows = cfg.max_train_windows_per_client_per_round
     if len(X_train) > max_windows:
-        idx = np.random.choice(len(X_train), size=max_windows, replace=False)
+        gen = rng if rng is not None else np.random.default_rng()
+        idx = gen.choice(len(X_train), size=max_windows, replace=False)
         X_train, y_train = X_train[idx], y_train[idx]
     if len(X_train) == 0:
         return float("nan")

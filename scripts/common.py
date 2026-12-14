@@ -21,6 +21,20 @@ def build_clients(
     data_dir: str, cfg: ExperimentConfig, window_start: str = "2012-01-01", window_end: str = "2014-01-31",
     max_clients: int | None = None,
 ) -> Dict[str, ClientData]:
+    import pickle, hashlib
+    cache_key = hashlib.md5(
+        f"{data_dir}|{window_start}|{window_end}|{cfg.fl.coverage_threshold}|{cfg.forecaster.lookback}|{cfg.forecaster.horizon}".encode()
+    ).hexdigest()[:12]
+    cache_path = Path("results") / f"clients_cache_{cache_key}.pkl"
+    if cache_path.is_file():
+        with open(cache_path, "rb") as f:
+            cached = pickle.load(f)
+        client_ids = list(cached.keys())
+        if max_clients is not None:
+            client_ids = client_ids[:max_clients]
+            cached = {cid: cached[cid] for cid in client_ids}
+        print(f"[data] loaded {len(cached)} clients from cache {cache_path}")
+        return cached
     per_household, stats, het = build_client_dataset(
         data_dir, window_start, window_end, coverage_threshold=cfg.fl.coverage_threshold
     )
@@ -61,4 +75,7 @@ def build_clients(
             client_id=cid, train_X=train_X, train_y=train_y, val_X=val_X, val_y=val_y,
             test_X=test_X, test_y=test_y, mu=mu, sigma=sigma, js_div=js,
         )
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(cache_path, "wb") as f:
+        pickle.dump(clients, f)
     return clients
