@@ -140,6 +140,12 @@ class FLExperimentConfig:
     scalability_client_counts: Tuple[int, ...] = (30, 75, 151)
     robustness_unreliable_fractions: Tuple[float, ...] = (0.0, 0.10, 0.20, 0.30)
     coverage_threshold: float = 0.90
+    # Analysis window passed to build_client_dataset's coverage filter.
+    # Defaults match the real LCL partition files' date range; the CI smoke
+    # config (configs/quick_test.yaml) overrides these to match its
+    # short-lived synthetic dataset instead (see Fix note below).
+    window_start: str = "2012-01-01"
+    window_end: str = "2014-01-31"
 
 
 @dataclass

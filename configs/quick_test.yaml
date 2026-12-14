@@ -17,5 +17,12 @@ fl:
   scalability_client_counts: [5, 8]
   robustness_unreliable_fractions: [0.0, 0.2]
   coverage_threshold: 0.5
+  # Must match the CI synthetic fixture's actual date span (it starts at
+  # 2012-01-01 and runs for --n-days; see .github/workflows/ci.yml), not the
+  # real LCL dataset's ~2-year range -- otherwise the coverage filter in
+  # build_client_dataset divides by a window far longer than the synthetic
+  # data itself and drops every household (see Fix note in scripts/common.py).
+  window_start: "2012-01-01"
+  window_end: "2012-03-01"
 
 results_csv: results/smoke_test_runs.csv

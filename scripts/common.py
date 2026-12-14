@@ -18,9 +18,23 @@ from dtppofl.forecaster import fit_normalization, make_windows
 
 
 def build_clients(
-    data_dir: str, cfg: ExperimentConfig, window_start: str = "2012-01-01", window_end: str = "2014-01-31",
+    data_dir: str, cfg: ExperimentConfig, window_start: str | None = None, window_end: str | None = None,
     max_clients: int | None = None,
 ) -> Dict[str, ClientData]:
+    # Fix (2026-12-14): the analysis window used to be hardcoded here to the
+    # real LCL partition files' 2012-01-01/2014-01-31 span, so any dataset
+    # that doesn't cover that ~2-year window (e.g. the short-lived synthetic
+    # CI fixture, which only spans n_days from 2012-01-01) had its coverage
+    # ratio computed against a window far longer than the data itself,
+    # dropping every household and crashing PPO init on a zero-dim
+    # observation space. The window now comes from cfg.fl (overridable per
+    # config file, e.g. configs/quick_test.yaml), with the real-data range
+    # as the default so main/ablation/scalability/robustness runs against
+    # the real dataset are unaffected.
+    if window_start is None:
+        window_start = cfg.fl.window_start
+    if window_end is None:
+        window_end = cfg.fl.window_end
     import pickle, hashlib
     cache_key = hashlib.md5(
         f"{data_dir}|{window_start}|{window_end}|{cfg.fl.coverage_threshold}|{cfg.forecaster.lookback}|{cfg.forecaster.horizon}".encode()
