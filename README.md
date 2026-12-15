@@ -125,11 +125,12 @@ rather than restarting or duplicating rows.
 
 `results/all_runs.csv`, included in this repository, is the actual logged output of the 270-run
 experiment matrix (70 main-comparison + 60 ablation + 60 scalability + 80 robustness) that
-produced every table and figure in the manuscript's current revision. Robustness rows carry one
-extra trailing field (`unreliable_fraction`) not present in the header row's main/ablation/
-scalability-only schema; parse with a plain CSV reader using the header's first 14 field names and
-treat a 15th field, when present, as `unreliable_fraction`, rather than `pandas.read_csv` directly
-(which will raise on the ragged field count).
+produced every table and figure in the manuscript's current revision. Every row has a consistent
+15-column schema, including `unreliable_fraction` (blank for main/ablation/scalability rows, since
+that field only applies to the robustness batch); `pandas.read_csv` loads it directly with no
+special handling. (An earlier version of `metrics.append_run` wrote a ragged CSV, where robustness
+rows had one extra trailing field the header didn't carry; that bug is fixed in this repository's
+code and the committed CSV was regenerated after the fix, so it no longer applies here.)
 
 ## Requirements
 
